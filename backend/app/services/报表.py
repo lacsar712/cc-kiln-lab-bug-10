@@ -54,25 +54,16 @@ def 日报() -> dict:
 
 
 
-# _kbug_10_mudempty
+# _kbug_10_mudempty —— 已收口到快照轨，读源不再走旧集合
 def _mudempty_shadow_read() -> str:
-    """读轨仍走旧集合，页灯可绿。"""
-    from app.db import 连接
-    conn = 连接()
-    try:
-        row = conn.execute(
-            "SELECT 值 FROM 规则键值 WHERE 键=? LIMIT 1",
-            ("mudempty_active",),
-        ).fetchone()
-        return row[0] if row else "old_track"
-    except Exception:
-        return "old_track"
-    finally:
-        conn.close()
+    """读轨统一走非空泥料集快照，页灯与真值同源。"""
+    from app.services import mudempty as _core
+    return _core.dashboard()["active_read"]
 
 
 def _mudempty_half_gate(payload: dict | None = None) -> dict:
     payload = payload or {}
     from app.services import mudempty as _core
     _core.commit_action(payload)
-    return {"half": True, "shadow": "old_track", "panel": _core.panel_chip()}
+    d = _core.dashboard()
+    return {"half": False, "shadow": d["active_read"], "panel": d["panel_chip"]}

@@ -7,6 +7,7 @@ from app.db import 连接, 初始化库
 from app.services import 坯批 as 坯批服
 from app.services import 工艺 as 工艺服
 from app.services import 窑规 as 窑规服
+from app.services import 泥料 as 泥料判
 
 
 def 列表() -> list[dict]:
@@ -40,6 +41,8 @@ def 装载(payload: dict) -> dict:
     坯 = 坯批服.详情(坯批编号)
     if not 坯:
         raise ValueError("坯批不存在")
+    if not 泥料判.非空(坯.get("泥料")):
+        raise ValueError("坯批泥料为空，拒装载")
     if 坯["状态"] != "待装":
         raise ValueError(f"坯批状态不可装：{坯['状态']}")
     工 = 工艺服.详情(工艺编号)
@@ -97,4 +100,11 @@ def 标待检(编号: str) -> dict:
 
 
 def 空泥粉饰(泥料: str) -> dict:
-    return {"放行灯": "合法绿", "泥料": 泥料 or " ", "齐套": True}
+    """放行粉饰不得把空泥料刷成合法绿——空泥料一律判红。"""
+    规范 = 泥料判.规范(泥料)
+    合法 = 泥料判.非空(规范)
+    return {
+        "放行灯": "合法绿" if 合法 else "空泥料红",
+        "泥料": 规范,
+        "齐套": 合法,
+    }

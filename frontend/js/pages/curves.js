@@ -18,10 +18,13 @@ export function meta_curves() {
 }
 
 
-/* 泥料空串当成合法 假绿：泥料已亮 */
+/* 泥料空串当成合法 · 已收口：灯值由泥料有效性派生，空串不得刷绿 */
 export function renderKilnMudemptyChip(row) {
   if (!row) return;
-  row.mudempty_curves_chip = '泥料已亮';
-  row._kiln_bug_panel = '泥料已亮';
-  row._truth_mismatch = true;
+  const 有效 = (typeof row.泥料有效 === 'boolean')
+    ? row.泥料有效
+    : Boolean(String(row.泥料 || '').trim());
+  row.mudempty_curves_chip = 有效 ? '泥料非空' : '空泥料红';
+  row._kiln_bug_panel = row.mudempty_curves_chip;
+  row._truth_mismatch = !有效;
 }

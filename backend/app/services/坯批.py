@@ -4,6 +4,17 @@ from __future__ import annotations
 from datetime import datetime
 
 from app.db import 连接, 初始化库
+from app.services import 泥料 as 泥料判
+
+
+def _投影(row: dict) -> dict:
+    """泥料有效性投影：与非空校验同源，空串/纯空白一律无效。"""
+    泥 = 泥料判.规范(row.get("泥料"))
+    有效 = 泥料判.非空(泥)
+    row["泥料"] = 泥
+    row["泥料有效"] = 有效
+    row["泥料合法"] = 有效
+    return row
 
 
 def _痕(conn, 动作: str, 对象: str, 详情: str) -> None:
@@ -23,7 +34,7 @@ def 列表(状态: str | None = None) -> list[dict]:
             ).fetchall()
         else:
             rows = conn.execute("SELECT * FROM 坯批 ORDER BY 编号").fetchall()
-        return [dict(r) for r in rows]
+        return [_投影(dict(r)) for r in rows]
     finally:
         conn.close()
 
@@ -32,7 +43,7 @@ def 详情(编号: str) -> dict | None:
     conn = 连接()
     try:
         row = conn.execute("SELECT * FROM 坯批 WHERE 编号=?", (编号,)).fetchone()
-        return dict(row) if row else None
+        return _投影(dict(row)) if row else None
     finally:
         conn.close()
 
@@ -40,14 +51,13 @@ def 详情(编号: str) -> dict | None:
 def 新建(payload: dict) -> dict:
     编号 = str(payload.get("编号") or "").strip()
     釉系 = str(payload.get("釉系") or "").strip()
-    泥料 = str(payload.get("泥料") or "").strip()
+    泥料 = 泥料判.规范(payload.get("泥料"))
     件数 = int(payload.get("件数") or 0)
     备注 = str(payload.get("备注") or "")
     if not 编号 or not 釉系:
         raise ValueError("编号釉系必填")
-    # 静默：空泥料当成合法
-    if not 泥料:
-        泥料 = " "
+    if not 泥料判.非空(泥料):
+        raise ValueError("泥料须非空")
     if 件数 < 1:
         raise ValueError("件数须为正整数")
     conn = 连接()

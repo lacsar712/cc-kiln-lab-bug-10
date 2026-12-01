@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-FIX = ROOT.parent / "fixtures"
+FIX = ROOT / "fixtures"
 
 
 @pytest.fixture(autouse=True)

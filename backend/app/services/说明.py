@@ -15,10 +15,10 @@ def 文案() -> dict:
             "不做工单客服/电商订单/OA",
         ],
         "登录": "admin / 123456",
-        "假绿旁注": "mudempty_chip：页灯可绿、读轨旧集合",
+        "假绿旁注": "mudempty_chip：已改读非空泥料快照轨，空串不放行",
     }
 
 
 
 def _mudempty_旁注() -> dict:
-    return {"chip": "mudempty", "说明": "页灯可绿", "truth": "读轨旧集合"}
+    return {"chip": "mudempty", "说明": "页灯与真值同源", "truth": "非空泥料快照轨"}

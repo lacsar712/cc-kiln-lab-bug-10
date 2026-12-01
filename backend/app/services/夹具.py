@@ -50,3 +50,18 @@ def 造峰值不足() -> dict:
         return {"结果": "未拦住", "错误": None}
     except ValueError as exc:
         return {"结果": "已拦住", "错误": str(exc)}
+
+
+def 造空泥料新建() -> dict:
+    """夹具键「空泥料新建坯批」：先造脏。
+
+    修前：空泥料坯批仍会创建成功（脏行入册）。
+    修后：非空校验应拒绝建批，返回「已拒」。
+    """
+    data = _读("空泥料新建坯批.json")
+    坯 = data["坯批"]
+    try:
+        行 = 坯批服.新建(坯)
+        return {"结果": "已建", "编号": 行.get("编号"), "泥料": 行.get("泥料")}
+    except ValueError as exc:
+        return {"结果": "已拒", "错误": str(exc)}

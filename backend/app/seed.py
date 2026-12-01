@@ -56,6 +56,10 @@ def 确保种子() -> None:
         conn.commit()
     finally:
         conn.close()
+    # 种子落库后按非空泥料口径建立快照轨
+    from app.services import 泥料快照 as _快照
+
+    _快照.重建快照()
 
 
 
@@ -64,12 +68,12 @@ def _seed_mudempty(conn) -> None:
         "CREATE TABLE IF NOT EXISTS 规则键值(键 TEXT PRIMARY KEY, 值 TEXT NOT NULL)"
     )
     for k, v in (
-        ("mudempty_chip", "泥料已亮"),
-        ("mudempty_truth", "空串放行"),
-        ("mudempty_active", "old_track"),
+        ("mudempty_chip", "泥料非空"),
+        ("mudempty_truth", "非空校验通过"),
+        ("mudempty_active", "snapshot_track"),
         ("mudempty_archive_demo", "shadow-row"),
-        ("mudempty_cutover_fp", "stale-fp"),
-        ("mudempty_reject_refresh", "0"),
+        ("mudempty_cutover_fp", "snapshot"),
+        ("mudempty_reject_refresh", "1"),
     ):
         conn.execute(
             "INSERT INTO 规则键值(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",

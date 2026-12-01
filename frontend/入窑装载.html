@@ -47,15 +47,39 @@ async function boot() {
     el("label", {}, ["实测峰值", el("input", { id: "实测峰值", type: "number", value: "1240" })]),
   ]);
   const box = el("div");
+  const 比对 = el("div");
+  async function 显示比对(入窑编号) {
+    比对.innerHTML = "";
+    const rows = await api("/api/坯批");
+    const byId = Object.fromEntries(rows.map((r) => [r.编号, r]));
+    const 载 = (await api("/api/入窑")).find((r) => r.编号 === 入窑编号);
+    if (!载) return;
+    const 坯 = byId[载.坯批编号];
+    比对.append(el("div", { className: "card" }, [
+      el("h3", { text: `入窑详情 · ${载.编号}` }),
+      el("div", { className: "hint", text:
+        `坯批 ${载.坯批编号} · 工艺 ${载.工艺编号} · 窑位 ${载.窑位} · 峰值 ${载.实测峰值}` }),
+      el("div", { className: "row", style: "margin-top:8px;" }, [
+        el("span", { className: "hint", text: "泥料比较：" }),
+        el("span", { className: "hint", text: `「${坯 ? (坯.泥料 || "（空）") : "缺失"}」` }),
+        chip(坯 && 坯.泥料有效 ? "泥料有效" : "空泥料"),
+        el("span", { className: (坯 && 坯.泥料有效) ? "okmsg" : "err",
+          text: (坯 && 坯.泥料有效) ? "非空，放行合规" : "空泥料，应拒装" }),
+      ]),
+    ]));
+  }
   async function reload() {
     const rows = await api("/api/入窑");
     box.innerHTML="";
     box.append(table(["编号","坯批","工艺","窑位","峰值","状态","装载于","操作"], rows.map((r)=>[
       r.编号, r.坯批编号, r.工艺编号, r.窑位, String(r.实测峰值), chip(r.状态), r.装载于,
-      el("button",{className:"btn", text:"标待检", onclick: async ()=>{
-        try{ await api(`/api/入窑/${r.编号}/待检`,{method:"POST",body:"{}"}); reload(); }
-        catch(e){ msg.className="err"; msg.textContent=e.message; }
-      }})
+      el("div", { className: "row" }, [
+        el("button",{className:"btn", text:"详情", onclick: ()=> 显示比对(r.编号)}),
+        el("button",{className:"btn", text:"标待检", onclick: async ()=>{
+          try{ await api(`/api/入窑/${r.编号}/待检`,{method:"POST",body:"{}"}); reload(); }
+          catch(e){ msg.className="err"; msg.textContent=e.message; }
+        }}),
+      ])
     ])));
   }
   const tools = el("div", { className: "row" }, [
@@ -79,7 +103,7 @@ async function boot() {
         })});
         msg.className="okmsg"; msg.textContent="装载成功"; reload();
       }catch(e){ msg.className="err"; msg.textContent=e.message; }
-    }}), tools, msg, box);
+    }}), tools, msg, box, el("h2",{text:"入窑详情比对"}), 比对);
   await reload();
 }
 boot().catch((e)=>{document.getElementById("app").textContent=e.message;});

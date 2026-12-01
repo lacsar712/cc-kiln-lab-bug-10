@@ -42,9 +42,9 @@ function el(tag, attrs = {}, children = []) {
 
 function chip(状态) {
   const c = el("span", { className: "chip", text: 状态 });
-  if (["已出", "合格", "启用", "待装"].includes(状态)) c.classList.add("ok");
+  if (["已出", "合格", "启用", "待装", "泥料有效"].includes(状态)) c.classList.add("ok");
   if (["在窑", "待检", "待处置", "琥珀"].includes(状态)) c.classList.add("warn");
-  if (["旁路", "停用", "拒"].some((x) => String(状态).includes(x))) c.classList.add("bad");
+  if (["旁路", "停用", "拒", "空泥料"].some((x) => String(状态).includes(x))) c.classList.add("bad");
   return c;
 }
 

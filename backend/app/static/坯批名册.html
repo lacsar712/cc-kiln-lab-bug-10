@@ -44,16 +44,59 @@ async function boot() {
     el("label", {}, ["备注", el("input", { id: "备注" })]),
   ]);
   const box = el("div");
+  const 详情卡 = el("div", { className: "grid" });
+  const 釉卡 = el("div", { className: "grid" });
+  function 有效灯(r) {
+    return r.泥料有效 ? chip("泥料有效") : chip("空泥料");
+  }
+  function 展详情(r) {
+    详情卡.innerHTML = "";
+    详情卡.append(el("div", { className: "card" }, [
+      el("h3", { text: `坯批详情 · ${r.编号}` }),
+      el("div", { className: "hint", text: `釉系 ${r.釉系} · 泥料「${r.泥料 || "（空）"}」 · ${r.件数} 件` }),
+      el("div", { className: "row", style: "margin-top:8px;" }, [
+        el("span", { className: "hint", text: "泥料比较：" }),
+        有效灯(r),
+        el("span", { className: r.泥料有效 ? "okmsg" : "err",
+          text: r.泥料有效 ? "泥料非空，合法" : "泥料为空串，判非法" }),
+      ]),
+    ]));
+  }
+  function 渲釉系(rows) {
+    釉卡.innerHTML = "";
+    const 组 = {};
+    rows.forEach((r) => {
+      const k = r.釉系 || "（无釉系）";
+      组[k] = 组[k] || { 总: 0, 有效: 0, 空: 0 };
+      组[k].总 += 1;
+      if (r.泥料有效) 组[k].有效 += 1; else 组[k].空 += 1;
+    });
+    Object.keys(组).sort().forEach((k) => {
+      const g = 组[k];
+      const 结论 = g.空 === 0 ? "全部非空" : `含空串 ${g.空}`;
+      釉卡.append(el("div", { className: "card" }, [
+        el("h3", { text: `釉系 · ${k}` }),
+        el("div", { className: "v", text: `${g.有效}/${g.总}` }),
+        el("div", { className: "row", style: "margin-top:6px;" }, [
+          el("span", { className: g.空 === 0 ? "okmsg" : "err", text: 结论 }),
+        ]),
+      ]));
+    });
+  }
   async function reload() {
     const rows = await api("/api/坯批");
     box.innerHTML = "";
-    box.append(table(["编号", "釉系", "泥料", "件数", "状态", "操作"], rows.map((r) => [
-      r.编号, r.釉系, r.泥料, String(r.件数), chip(r.状态),
-      el("button", { className: "btn", text: "停用", onclick: async () => {
-        try { await api(`/api/坯批/${r.编号}/停用`, { method: "POST", body: "{}" }); msg.className="okmsg"; msg.textContent="已停用"; reload(); }
-        catch(e){ msg.className="err"; msg.textContent=e.message; }
-      }})
+    box.append(table(["编号", "釉系", "泥料", "泥料有效", "件数", "状态", "操作"], rows.map((r) => [
+      r.编号, r.釉系, (r.泥料 || "（空）"), 有效灯(r), String(r.件数), chip(r.状态),
+      el("div", { className: "row" }, [
+        el("button", { className: "btn", text: "详情", onclick: () => 展详情(r) }),
+        el("button", { className: "btn", text: "停用", onclick: async () => {
+          try { await api(`/api/坯批/${r.编号}/停用`, { method: "POST", body: "{}" }); msg.className="okmsg"; msg.textContent="已停用"; reload(); }
+          catch(e){ msg.className="err"; msg.textContent=e.message; }
+        }}),
+      ])
     ])));
+    渲釉系(rows);
   }
   const btn = el("button", { className: "btn primary", text: "新建坯批", onclick: async () => {
     try {
@@ -68,7 +111,9 @@ async function boot() {
     } catch(e){ msg.className="err"; msg.textContent=e.message; }
   }});
   app.innerHTML = "";
-  app.append(el("h2", { text: "坯批名册" }), form, btn, msg, box);
+  app.append(el("h2", { text: "坯批名册" }), form, btn, msg, box,
+    el("h2", { text: "坯批详情" }), 详情卡,
+    el("h2", { text: "釉系对比" }), 釉卡);
   await reload();
 }
 boot().catch((e) => { document.getElementById("app").textContent = e.message; });

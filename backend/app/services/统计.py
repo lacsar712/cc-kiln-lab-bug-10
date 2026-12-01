@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from app.db import 连接, 初始化库
+from app.services import 泥料快照 as 快照
 
 
 def 水位() -> dict:
@@ -20,6 +21,11 @@ def 水位() -> dict:
             "SELECT 窑位, COUNT(*) AS 数 FROM 入窑批 "
             "WHERE 状态 IN ('在窑','待检') GROUP BY 窑位"
         ).fetchall()
+        非空集 = 快照.读非空集()
+        全部批 = {
+            r["编号"] for r in conn.execute("SELECT 编号 FROM 坯批").fetchall()
+        }
+        空泥数 = len(全部批 - 非空集)
         return {
             "待装坯批": 待装,
             "在窑批": 在窑,
@@ -27,7 +33,9 @@ def 水位() -> dict:
             "已出窑检": 已出,
             "启用工艺": 启用工艺,
             "窑位占用": [dict(r) for r in 窑位行],
-            "齐套灯": "绿" if 旁路 == 0 else "琥珀",
+            "泥料空串": 空泥数,
+            "泥料非空数": len(非空集),
+            "齐套灯": "绿" if (旁路 == 0 and 空泥数 == 0) else "琥珀",
         }
     finally:
         conn.close()
